@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Easy Gift</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1e1e2e;
+      color: white;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      background: #2d2d3f;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #444;
+    }
+    .user-name {
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .stars {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .stars::before {
+      content: "⭐";
+    }
+    .cases-grid {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .case-card {
+      background: #2d2d3f;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .case-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .case-image {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      margin-bottom: 12px;
+    }
+    .case-name {
+      font-size: 14px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .case-rarity {
+      font-size: 12px;
+      margin-bottom: 8px;
+      opacity: 0.8;
+    }
+    .case-stars {
+      color: gold;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .footer {
+      background: #2d2d3f;
+      display: flex;
+      justify-content: space-around;
+      padding: 12px 0;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.3);
+    }
+    .footer-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 12px;
+      color: #ccc;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+    .footer-item.active, .footer-item:hover {
+      color: white;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: #2d2d3f;
+      padding: 24px;
+      border-radius: 20px;
+      max-width: 340px;
+      width: 90%;
+      text-align: center;
+      position: relative;
+    }
+    .close {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      font-size: 28px;
+      font-weight: bold;
+      color: #aaa;
+      cursor: pointer;
+    }
+    .close:hover {
+      color: white;
+    }
+    .btn {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+    }
+    .btn:hover {
+      background: #0056b3;
+    }
+    input {
+      padding: 12px;
+      margin: 12px 0;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #444;
+      background: #3a3a4f;
+      color: white;
+      font-size: 16px;
+    }
+    input::placeholder {
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="user-info">
+      <img id="user-avatar" src="https://placehold.co/40?text=?" class="user-avatar" alt="Avatar">
+      <span id="user-name" class="user-name">Загрузка...</span>
+    </div>
+    <div id="user-stars" class="stars">0</div>
+  </div>
+
+  <div class="cases-grid" id="cases-grid">
+    <!-- Кейсы загрузятся сюда -->
+  </div>
+
+  <div class="footer">
+    <div class="footer-item active">🎁 Главная</div>
+    <div class="footer-item"⚙️ Апгрейд</div>
+    <div class="footer-item" id="admin-btn" style="display:none;">👑 Админка</div>
+    <div class="footer-item">🏆 Рейтинг</div>
+    <div class="footer-item">👤 Профиль</div>
+  </div>
+
+  <!-- Модальное окно: подтверждение открытия кейса -->
+  <div id="open-case-modal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('open-case-modal')">&times;</span>
+      <h3>Открыть кейс?</h3>
+      <p id="case-cost">Стоимость: 0 ⭐</p>
+      <button class="btn" onclick="confirmOpenCase()">Открыть</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно: результат открытия -->
+  <div id="result-modal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('result-modal')">&times;</span>
+      <h3>Поздравляем!</h3>
+      <img id="result-gift-image" src="" style="width:120px; height:120px; object-fit:contain; margin:16px 0;">
+      <p id="result-gift-name">Подарок</p>
+      <p id="result-gift-stars">Стоимость: 0 ⭐</p>
+      <button class="btn" onclick="closeModal('result-modal')">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно: админка -->
+  <div id="admin-modal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('admin-modal')">&times;</span>
+      <h3>Админ-панель</h3>
+      <button class="btn" onclick="giveAllGifts()">Выдать все NFT</button>
+      <input type="number" id="stars-amount" placeholder="Количество звёзд" min="1" value="1000">
+      <button class="btn" onclick="giveStars()">Выдать звёзды</button>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let currentCase = null;
+
+    // Инициализация Telegram WebApp
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+
+    const initDataUnsafe = window.Telegram.WebApp.initDataUnsafe;
+    const tgUser = initDataUnsafe.user;
+
+    if (!tgUser) {
+      alert('Запустите приложение через Telegram!');
+      document.body.innerHTML = '<div style="padding:20px;text-align:center;color:white;background:#1e1e2e;">Требуется запуск через Telegram</div>';
+    }
+
+    // Инициализация приложения
+    async function initApp() {
+      try {
+        const response = await fetch('/api/user', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            telegram_id: String(tgUser.id),
+            username: tgUser.username || 'unknown'
+          })
+        });
+
+        if (!response.ok) throw new Error('Ошибка API');
+        const data = await response.json();
+        currentUser = data;
+
+        // Обновляем UI
+        document.getElementById('user-name').textContent = tgUser.first_name || 'Пользователь';
+        if (tgUser.photo_url) {
+          document.getElementById('user-avatar').src = tgUser.photo_url;
+        }
+        document.getElementById('user-stars').textContent = data.stars;
+
+        // Показываем админку, если нужно
+        if (data.is_admin) {
+          document.getElementById('admin-btn').style.display = 'flex';
+        }
+
+        loadCases();
+      } catch (err) {
+        console.error('Ошибка инициализации:', err);
+        alert('Не удалось загрузить данные');
+      }
+    }
+
+    async function loadCases() {
+      try {
+        const res = await fetch('/api/cases');
+        const cases = await res.json();
+        const grid = document.getElementById('cases-grid');
+        grid.innerHTML = '';
+
+        cases.forEach(c => {
+          const rarityColor = 
+            c.rarity === 'Легендарный' ? '#ff8c00' :
+            c.rarity === 'Эпический' ? '#9370db' :
+            c.rarity === 'Редкий' ? '#4169e1' : '#aaa';
+
+          const card = document.createElement('div');
+          card.className = 'case-card';
+          card.innerHTML = `
+            <img src="${c.image_url}" class="case-image" onerror="this.src='https://placehold.co/80?text=🔒'">
+            <div class="case-name">${c.name}</div>
+            <div class="case-rarity" style="color:${rarityColor}">${c.rarity}</div>
+            <div class="case-stars">${c.stars_required}</div>
+          `;
+          card.onclick = () => {
+            currentCase = c;
+            document.getElementById('case-cost').textContent = `Стоимость: ${c.stars_required} ⭐`;
+            document.getElementById('open-case-modal').style.display = 'flex';
+          };
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        console.error('Ошибка загрузки кейсов:', err);
+      }
+    }
+
+    async function confirmOpenCase() {
+      if (!currentUser || !currentCase) return;
+
+      try {
+        const res = await fetch('/api/open_case', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: currentUser.id,
+            case_id: currentCase.id
+          })
+        });
+
+        const data = await res.json();
+        closeModal('open-case-modal');
+
+        if (data.success) {
+          // Обновляем баланс
+          currentUser.stars -= currentCase.stars_required;
+          document.getElementById('user-stars').textContent = currentUser.stars;
+
+          // Показываем результат (заглушка)
+          const giftName = `NFT #${data.gift_id}`;
+          const giftImage = `https://placehold.co/120?text=NFT+${data.gift_id}`;
+          const giftStars = Math.floor(Math.random() * 20000) + 1000;
+
+          document.getElementById('result-gift-image').src = giftImage;
+          document.getElementById('result-gift-name').textContent = giftName;
+          document.getElementById('result-gift-stars').textContent = `Стоимость: ${giftStars} ⭐`;
+          document.getElementById('result-modal').style.display = 'flex';
+        } else {
+          alert('Ошибка: ' + (data.error || 'неизвестно'));
+        }
+      } catch (err) {
+        console.error('Ошибка открытия кейса:', err);
+        alert('Не удалось открыть кейс');
+      }
+    }
+
+    async function giveAllGifts() {
+      try {
+        const res = await fetch('/api/admin/give-all-gifts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: currentUser.id })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`✅ Выдано ${data.count} NFT!`);
+          closeModal('admin-modal');
+        } else {
+          alert('❌ Ошибка выдачи');
+        }
+      } catch (err) {
+        alert('Ошибка сети');
+      }
+    }
+
+    async function giveStars() {
+      const input = document.getElementById('stars-amount');
+      const amount = parseInt(input.value);
+      if (!amount || amount <= 0) {
+        alert('Введите корректное число');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/admin/give-stars', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: currentUser.id, amount })
+        });
+        const data = await res.json();
+        if (data.success) {
+          currentUser.stars += amount;
+          document.getElementById('user-stars').textContent = currentUser.stars;
+          alert(`✅ Выдано ${amount} ⭐`);
+          closeModal('admin-modal');
+        } else {
+          alert('❌ Ошибка выдачи');
+        }
+      } catch (err) {
+        alert('Ошибка сети');
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    // Запуск
+    window.onload = () => {
+      if (tgUser) initApp();
+    };
+  </script>
+</body>
+</html>
